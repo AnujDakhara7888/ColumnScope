@@ -59,6 +59,8 @@ verified:
 
 The local SnapshotStore descriptor integration is implemented and verified;
 remote storage adapters remain outside the verified scope.
+The [snapshot demo](docs/DEMO.md) shows a version-pinned query remaining stable
+while a new version is committed.
 Unoptimized mode preserves the bound logical tree;
 optimized mode applies only the documented pushdowns and keeps every filter as
 a residual correctness check. Hash aggregation is blocking and fails rather
