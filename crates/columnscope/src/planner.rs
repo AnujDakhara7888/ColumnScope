@@ -10,7 +10,7 @@ use crate::error::ExecutionError;
 use crate::execution::BatchOperator;
 use crate::logical::{BoundLogicalPlan, BoundQueryPlan};
 use crate::operators::{FilterExec, ProjectExec};
-use crate::optimizer::optimize_query;
+use crate::optimizer::optimize_with_rules;
 use crate::scan::{ParquetScan, ScanPushdowns};
 use crate::schema::SchemaDef;
 use crate::snapshot::SnapshotDescriptor;
@@ -21,6 +21,10 @@ use crate::snapshot_scan::SnapshotScan;
 pub enum PlanningMode {
     /// Preserve the bound logical tree without applying rewrite rules.
     Unoptimized,
+    /// Decode only needed columns, preserving the original filter placement.
+    ProjectionOnly,
+    /// Decode only needed columns and move eligible filters past projections.
+    FilterPushdown,
     /// Apply safe filter/projection pushdown and conservative row-group pruning.
     Optimized,
 }
@@ -29,6 +33,8 @@ impl fmt::Display for PlanningMode {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Unoptimized => formatter.write_str("unoptimized"),
+            Self::ProjectionOnly => formatter.write_str("projection_only"),
+            Self::FilterPushdown => formatter.write_str("filter_pushdown"),
             Self::Optimized => formatter.write_str("optimized"),
         }
     }
@@ -109,12 +115,24 @@ pub struct PlannedQuery {
     pub mode: PlanningMode,
     pub explain_root: ExplainNode,
     pub filter_pushdowns: usize,
+    pub scan_statistics: ScanStatistics,
 }
+
+/// Parquet scan work selected during planning.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ScanStatistics {
+    pub projected_columns: usize,
+    pub source_columns: usize,
+    pub selected_row_groups: usize,
+    pub total_row_groups: usize,
+}
+
+type BuiltNode = (Box<dyn BatchOperator>, ExplainNode, ScanStatistics);
 
 impl PlannedQuery {
     /// Renders the selected planning mode and physical operator tree.
     pub fn explain(&self) -> String {
-        let mut output = if self.mode == PlanningMode::Optimized {
+        let mut output = if self.mode != PlanningMode::Unoptimized {
             format!(
                 "mode={} [filter_pushdowns={}]\n",
                 self.mode, self.filter_pushdowns
@@ -184,8 +202,12 @@ fn plan_query_source(
                 filter_pushdowns: 0,
             },
         ),
-        PlanningMode::Optimized => {
-            let optimized = optimize_query(query)?;
+        PlanningMode::ProjectionOnly | PlanningMode::FilterPushdown | PlanningMode::Optimized => {
+            let optimized = optimize_with_rules(
+                query,
+                options.mode != PlanningMode::ProjectionOnly,
+                options.mode == PlanningMode::Optimized,
+            )?;
             let context = BuildContext {
                 options,
                 scan_projection: Some(optimized.scan_projection),
@@ -196,13 +218,14 @@ fn plan_query_source(
         }
     };
     ensure_schema_defs("QueryOutput", &query.output_schema, query.plan.schema())?;
-    let (root, explain_root) = build_node(query.plan, &source, &context)?;
+    let (root, explain_root, scan_statistics) = build_node(query.plan, &source, &context)?;
     ensure_physical_schema("QueryOutput", &query.output_schema, root.schema())?;
     Ok(PlannedQuery {
         root,
         mode: options.mode,
         explain_root,
         filter_pushdowns: context.filter_pushdowns,
+        scan_statistics,
     })
 }
 
@@ -217,7 +240,7 @@ fn build_node(
     plan: BoundLogicalPlan,
     source: &ScanSource<'_>,
     context: &BuildContext,
-) -> Result<(Box<dyn BatchOperator>, ExplainNode), ExecutionError> {
+) -> Result<BuiltNode, ExecutionError> {
     match plan {
         BoundLogicalPlan::Scan { schema } => build_scan(schema, source, context),
         BoundLogicalPlan::Filter {
@@ -226,7 +249,7 @@ fn build_node(
             schema,
         } => {
             let predicate_type = predicate.result;
-            let (input, child) = build_node(*input, source, context)?;
+            let (input, child, scan) = build_node(*input, source, context)?;
             let operator = FilterExec::try_new(input, predicate)?;
             ensure_physical_schema("FilterExec", &schema, operator.schema())?;
             let explain = ExplainNode {
@@ -241,14 +264,14 @@ fn build_node(
                             if predicate_type.nullable { "?" } else { "!" }
                         ),
                     )];
-                    if context.options.mode == PlanningMode::Optimized {
+                    if context.options.mode != PlanningMode::Unoptimized {
                         properties.push(("residual".to_owned(), "true".to_owned()));
                     }
                     properties
                 },
                 children: vec![child],
             };
-            Ok((Box::new(operator), explain))
+            Ok((Box::new(operator), explain, scan))
         }
         BoundLogicalPlan::Project {
             input,
@@ -256,7 +279,7 @@ fn build_node(
             schema,
         } => {
             let expression_count = expressions.len();
-            let (input, child) = build_node(*input, source, context)?;
+            let (input, child, scan) = build_node(*input, source, context)?;
             let operator = ProjectExec::new(input, expressions);
             ensure_physical_schema("ProjectExec", &schema, operator.schema())?;
             let explain = ExplainNode {
@@ -265,7 +288,7 @@ fn build_node(
                 properties: vec![("expressions".to_owned(), expression_count.to_string())],
                 children: vec![child],
             };
-            Ok((Box::new(operator), explain))
+            Ok((Box::new(operator), explain, scan))
         }
         BoundLogicalPlan::Aggregate {
             input,
@@ -275,7 +298,7 @@ fn build_node(
         } => {
             let group_count = group_by.len();
             let aggregate_count = aggregates.len();
-            let (input, child) = build_node(*input, source, context)?;
+            let (input, child, scan) = build_node(*input, source, context)?;
             let operator = HashAggregateExec::try_new_with_options(
                 input,
                 group_by,
@@ -300,7 +323,7 @@ fn build_node(
                 ],
                 children: vec![child],
             };
-            Ok((Box::new(operator), explain))
+            Ok((Box::new(operator), explain, scan))
         }
     }
 }
@@ -309,7 +332,7 @@ fn build_scan(
     schema: SchemaDef,
     source: &ScanSource<'_>,
     context: &BuildContext,
-) -> Result<(Box<dyn BatchOperator>, ExplainNode), ExecutionError> {
+) -> Result<BuiltNode, ExecutionError> {
     let pushdowns = ScanPushdowns {
         projection: context.scan_projection.clone(),
         pruning_predicate: context.pruning_predicate.clone(),
@@ -332,14 +355,13 @@ fn build_scan(
                     context.options.scan_batch_rows.to_string(),
                 ),
             ];
-            append_optimization_properties(
-                &mut properties,
-                context.options.mode,
-                scan.projected_columns(),
-                scan.source_columns(),
-                scan.selected_row_groups(),
-                scan.total_row_groups(),
-            );
+            let statistics = ScanStatistics {
+                projected_columns: scan.projected_columns(),
+                source_columns: scan.source_columns(),
+                selected_row_groups: scan.selected_row_groups(),
+                total_row_groups: scan.total_row_groups(),
+            };
+            append_optimization_properties(&mut properties, context.options.mode, statistics);
             Ok((
                 Box::new(scan),
                 ExplainNode {
@@ -348,6 +370,7 @@ fn build_scan(
                     properties,
                     children: Vec::new(),
                 },
+                statistics,
             ))
         }
         ScanSource::Snapshot {
@@ -377,14 +400,13 @@ fn build_scan(
                     context.options.scan_batch_rows.to_string(),
                 ),
             ];
-            append_optimization_properties(
-                &mut properties,
-                context.options.mode,
-                scan.projected_columns(),
-                scan.source_columns(),
-                scan.selected_row_groups(),
-                scan.total_row_groups(),
-            );
+            let statistics = ScanStatistics {
+                projected_columns: scan.projected_columns(),
+                source_columns: scan.source_columns(),
+                selected_row_groups: scan.selected_row_groups(),
+                total_row_groups: scan.total_row_groups(),
+            };
+            append_optimization_properties(&mut properties, context.options.mode, statistics);
             Ok((
                 Box::new(scan),
                 ExplainNode {
@@ -393,6 +415,7 @@ fn build_scan(
                     properties,
                     children: Vec::new(),
                 },
+                statistics,
             ))
         }
     }
@@ -401,12 +424,15 @@ fn build_scan(
 fn append_optimization_properties(
     properties: &mut Vec<(String, String)>,
     mode: PlanningMode,
-    projected_columns: usize,
-    source_columns: usize,
-    selected_row_groups: usize,
-    total_row_groups: usize,
+    statistics: ScanStatistics,
 ) {
-    if mode == PlanningMode::Optimized {
+    let ScanStatistics {
+        projected_columns,
+        source_columns,
+        selected_row_groups,
+        total_row_groups,
+    } = statistics;
+    if mode != PlanningMode::Unoptimized {
         properties.extend([
             (
                 "columns".to_owned(),

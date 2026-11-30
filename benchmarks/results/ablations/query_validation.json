@@ -1,0 +1,510 @@
+{
+  "format_version": 1,
+  "source_sha": "2df8103f44ae783d8fbfa034dba1abaa0581eb50",
+  "duckdb_version": "2.0.0",
+  "warmups_per_configuration": 3,
+  "measured_trials_per_configuration": 10,
+  "configurations": [
+    {
+      "workload": "Q02",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "unoptimized",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 1000000,
+      "result_checksum": "3d933f50809f37adad907b98bd3f9178270ed3219ad8882647847fc349ef8fb9"
+    },
+    {
+      "workload": "Q02",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "projection_only",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 1000000,
+      "result_checksum": "3d933f50809f37adad907b98bd3f9178270ed3219ad8882647847fc349ef8fb9"
+    },
+    {
+      "workload": "Q12",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "unoptimized",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 256,
+      "result_checksum": "d5aebb5efac5da93a76bcd8c8413bc381486ea225444d345efc4146fd6d68dbf"
+    },
+    {
+      "workload": "Q12",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 256,
+      "result_checksum": "d5aebb5efac5da93a76bcd8c8413bc381486ea225444d345efc4146fd6d68dbf"
+    },
+    {
+      "workload": "Q09",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "random",
+      "batch_size": 1024,
+      "result_rows": 8,
+      "result_checksum": "63dc6cec254c1924465c8acf6c36bd97a16a422db5684c83cd6b0f644d91741a"
+    },
+    {
+      "workload": "Q09",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 8,
+      "result_checksum": "63dc6cec254c1924465c8acf6c36bd97a16a422db5684c83cd6b0f644d91741a"
+    },
+    {
+      "workload": "Q09",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "random",
+      "batch_size": 65536,
+      "result_rows": 8,
+      "result_checksum": "63dc6cec254c1924465c8acf6c36bd97a16a422db5684c83cd6b0f644d91741a"
+    },
+    {
+      "workload": "Q11",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "random",
+      "batch_size": 1024,
+      "result_rows": 100000,
+      "result_checksum": "403299af681e25c47171ad302ed763689f233ae64b45d963755390ff171f79dd"
+    },
+    {
+      "workload": "Q11",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 100000,
+      "result_checksum": "403299af681e25c47171ad302ed763689f233ae64b45d963755390ff171f79dd"
+    },
+    {
+      "workload": "Q11",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "random",
+      "batch_size": 65536,
+      "result_rows": 100000,
+      "result_checksum": "403299af681e25c47171ad302ed763689f233ae64b45d963755390ff171f79dd"
+    },
+    {
+      "workload": "Q03",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "unoptimized",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 1000,
+      "result_checksum": "0e413c32179c99603fd9d5278b4174d8f3633c1ce810789dcb04e198a31e8c54"
+    },
+    {
+      "workload": "Q03",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "projection_only",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 1000,
+      "result_checksum": "0e413c32179c99603fd9d5278b4174d8f3633c1ce810789dcb04e198a31e8c54"
+    },
+    {
+      "workload": "Q03",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "filter_pushdown",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 1000,
+      "result_checksum": "0e413c32179c99603fd9d5278b4174d8f3633c1ce810789dcb04e198a31e8c54"
+    },
+    {
+      "workload": "Q03",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 1000,
+      "result_checksum": "0e413c32179c99603fd9d5278b4174d8f3633c1ce810789dcb04e198a31e8c54"
+    },
+    {
+      "workload": "Q04",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "unoptimized",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 10000,
+      "result_checksum": "346235b83d1bd17fdc8851b917015963f9c46e57283e50db72f348994fdc0766"
+    },
+    {
+      "workload": "Q04",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "projection_only",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 10000,
+      "result_checksum": "346235b83d1bd17fdc8851b917015963f9c46e57283e50db72f348994fdc0766"
+    },
+    {
+      "workload": "Q04",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "filter_pushdown",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 10000,
+      "result_checksum": "346235b83d1bd17fdc8851b917015963f9c46e57283e50db72f348994fdc0766"
+    },
+    {
+      "workload": "Q04",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 10000,
+      "result_checksum": "346235b83d1bd17fdc8851b917015963f9c46e57283e50db72f348994fdc0766"
+    },
+    {
+      "workload": "Q05",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "unoptimized",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 100000,
+      "result_checksum": "ffac78bc5619c526c6768ee26f0bd3546241fba5434e17ad9d221458fdbfcb4c"
+    },
+    {
+      "workload": "Q05",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "projection_only",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 100000,
+      "result_checksum": "ffac78bc5619c526c6768ee26f0bd3546241fba5434e17ad9d221458fdbfcb4c"
+    },
+    {
+      "workload": "Q05",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "filter_pushdown",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 100000,
+      "result_checksum": "ffac78bc5619c526c6768ee26f0bd3546241fba5434e17ad9d221458fdbfcb4c"
+    },
+    {
+      "workload": "Q05",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 100000,
+      "result_checksum": "ffac78bc5619c526c6768ee26f0bd3546241fba5434e17ad9d221458fdbfcb4c"
+    },
+    {
+      "workload": "Q06",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "unoptimized",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 500000,
+      "result_checksum": "cff170e5efa717b6f435d377f6cc09f94150b74181e2005ceed1a82f838eea96"
+    },
+    {
+      "workload": "Q06",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "projection_only",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 500000,
+      "result_checksum": "cff170e5efa717b6f435d377f6cc09f94150b74181e2005ceed1a82f838eea96"
+    },
+    {
+      "workload": "Q06",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "filter_pushdown",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 500000,
+      "result_checksum": "cff170e5efa717b6f435d377f6cc09f94150b74181e2005ceed1a82f838eea96"
+    },
+    {
+      "workload": "Q06",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 500000,
+      "result_checksum": "cff170e5efa717b6f435d377f6cc09f94150b74181e2005ceed1a82f838eea96"
+    },
+    {
+      "workload": "Q07",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "unoptimized",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 900000,
+      "result_checksum": "00b3349e55882b485cf703ff060a5ce04c32b4270b019e111ada0f3df3c5001f"
+    },
+    {
+      "workload": "Q07",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "projection_only",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 900000,
+      "result_checksum": "00b3349e55882b485cf703ff060a5ce04c32b4270b019e111ada0f3df3c5001f"
+    },
+    {
+      "workload": "Q07",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "filter_pushdown",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 900000,
+      "result_checksum": "00b3349e55882b485cf703ff060a5ce04c32b4270b019e111ada0f3df3c5001f"
+    },
+    {
+      "workload": "Q07",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "random",
+      "batch_size": 8192,
+      "result_rows": 900000,
+      "result_checksum": "00b3349e55882b485cf703ff060a5ce04c32b4270b019e111ada0f3df3c5001f"
+    },
+    {
+      "workload": "Q03",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "unoptimized",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 1000,
+      "result_checksum": "0e413c32179c99603fd9d5278b4174d8f3633c1ce810789dcb04e198a31e8c54"
+    },
+    {
+      "workload": "Q03",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "projection_only",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 1000,
+      "result_checksum": "0e413c32179c99603fd9d5278b4174d8f3633c1ce810789dcb04e198a31e8c54"
+    },
+    {
+      "workload": "Q03",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "filter_pushdown",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 1000,
+      "result_checksum": "0e413c32179c99603fd9d5278b4174d8f3633c1ce810789dcb04e198a31e8c54"
+    },
+    {
+      "workload": "Q03",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 1000,
+      "result_checksum": "0e413c32179c99603fd9d5278b4174d8f3633c1ce810789dcb04e198a31e8c54"
+    },
+    {
+      "workload": "Q04",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "unoptimized",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 10000,
+      "result_checksum": "346235b83d1bd17fdc8851b917015963f9c46e57283e50db72f348994fdc0766"
+    },
+    {
+      "workload": "Q04",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "projection_only",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 10000,
+      "result_checksum": "346235b83d1bd17fdc8851b917015963f9c46e57283e50db72f348994fdc0766"
+    },
+    {
+      "workload": "Q04",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "filter_pushdown",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 10000,
+      "result_checksum": "346235b83d1bd17fdc8851b917015963f9c46e57283e50db72f348994fdc0766"
+    },
+    {
+      "workload": "Q04",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 10000,
+      "result_checksum": "346235b83d1bd17fdc8851b917015963f9c46e57283e50db72f348994fdc0766"
+    },
+    {
+      "workload": "Q05",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "unoptimized",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 100000,
+      "result_checksum": "ffac78bc5619c526c6768ee26f0bd3546241fba5434e17ad9d221458fdbfcb4c"
+    },
+    {
+      "workload": "Q05",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "projection_only",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 100000,
+      "result_checksum": "ffac78bc5619c526c6768ee26f0bd3546241fba5434e17ad9d221458fdbfcb4c"
+    },
+    {
+      "workload": "Q05",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "filter_pushdown",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 100000,
+      "result_checksum": "ffac78bc5619c526c6768ee26f0bd3546241fba5434e17ad9d221458fdbfcb4c"
+    },
+    {
+      "workload": "Q05",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 100000,
+      "result_checksum": "ffac78bc5619c526c6768ee26f0bd3546241fba5434e17ad9d221458fdbfcb4c"
+    },
+    {
+      "workload": "Q06",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "unoptimized",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 500000,
+      "result_checksum": "cff170e5efa717b6f435d377f6cc09f94150b74181e2005ceed1a82f838eea96"
+    },
+    {
+      "workload": "Q06",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "projection_only",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 500000,
+      "result_checksum": "cff170e5efa717b6f435d377f6cc09f94150b74181e2005ceed1a82f838eea96"
+    },
+    {
+      "workload": "Q06",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "filter_pushdown",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 500000,
+      "result_checksum": "cff170e5efa717b6f435d377f6cc09f94150b74181e2005ceed1a82f838eea96"
+    },
+    {
+      "workload": "Q06",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 500000,
+      "result_checksum": "cff170e5efa717b6f435d377f6cc09f94150b74181e2005ceed1a82f838eea96"
+    },
+    {
+      "workload": "Q07",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "unoptimized",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 900000,
+      "result_checksum": "00b3349e55882b485cf703ff060a5ce04c32b4270b019e111ada0f3df3c5001f"
+    },
+    {
+      "workload": "Q07",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "projection_only",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 900000,
+      "result_checksum": "00b3349e55882b485cf703ff060a5ce04c32b4270b019e111ada0f3df3c5001f"
+    },
+    {
+      "workload": "Q07",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "filter_pushdown",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 900000,
+      "result_checksum": "00b3349e55882b485cf703ff060a5ce04c32b4270b019e111ada0f3df3c5001f"
+    },
+    {
+      "workload": "Q07",
+      "mode": "end_to_end",
+      "engine": "batch",
+      "planning": "optimized",
+      "layout": "clustered",
+      "batch_size": 8192,
+      "result_rows": 900000,
+      "result_checksum": "00b3349e55882b485cf703ff060a5ce04c32b4270b019e111ada0f3df3c5001f"
+    }
+  ],
+  "status": "match"
+}

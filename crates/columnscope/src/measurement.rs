@@ -93,6 +93,8 @@ impl fmt::Display for BenchmarkMode {
 #[serde(rename_all = "snake_case")]
 pub enum BenchmarkPlanning {
     Unoptimized,
+    ProjectionOnly,
+    FilterPushdown,
     Optimized,
 }
 
@@ -100,6 +102,8 @@ impl BenchmarkPlanning {
     fn planner_mode(self) -> PlanningMode {
         match self {
             Self::Unoptimized => PlanningMode::Unoptimized,
+            Self::ProjectionOnly => PlanningMode::ProjectionOnly,
+            Self::FilterPushdown => PlanningMode::FilterPushdown,
             Self::Optimized => PlanningMode::Optimized,
         }
     }
@@ -111,9 +115,11 @@ impl FromStr for BenchmarkPlanning {
     fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "unoptimized" => Ok(Self::Unoptimized),
+            "projection_only" => Ok(Self::ProjectionOnly),
+            "filter_pushdown" => Ok(Self::FilterPushdown),
             "optimized" => Ok(Self::Optimized),
             _ => Err(invalid_input(
-                "planning must be `unoptimized` or `optimized`",
+                "planning must be `unoptimized`, `projection_only`, `filter_pushdown`, or `optimized`",
             )),
         }
     }
@@ -121,10 +127,7 @@ impl FromStr for BenchmarkPlanning {
 
 impl fmt::Display for BenchmarkPlanning {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Unoptimized => formatter.write_str("unoptimized"),
-            Self::Optimized => formatter.write_str("optimized"),
-        }
+        self.planner_mode().fmt(formatter)
     }
 }
 
@@ -153,6 +156,16 @@ pub struct TrialCounters {
     pub input_rows: usize,
     pub output_batches: usize,
     pub output_rows: usize,
+    #[serde(default)]
+    pub projected_columns: Option<usize>,
+    #[serde(default)]
+    pub source_columns: Option<usize>,
+    #[serde(default)]
+    pub selected_row_groups: Option<usize>,
+    #[serde(default)]
+    pub total_row_groups: Option<usize>,
+    #[serde(default)]
+    pub filter_pushdowns: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -362,7 +375,14 @@ fn run_batch_parquet(
             aggregate,
         },
     )?;
-    consume_batch_operator(query.root.as_mut())
+    let (sink, mut counters) = consume_batch_operator(query.root.as_mut())?;
+    let scan = query.scan_statistics;
+    counters.projected_columns = Some(scan.projected_columns);
+    counters.source_columns = Some(scan.source_columns);
+    counters.selected_row_groups = Some(scan.selected_row_groups);
+    counters.total_row_groups = Some(scan.total_row_groups);
+    counters.filter_pushdowns = Some(query.filter_pushdowns);
+    Ok((sink, counters))
 }
 
 fn run_scalar_memory(

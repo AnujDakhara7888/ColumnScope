@@ -58,7 +58,7 @@ verified:
 - Linux CI for formatting, strict Clippy linting, and tests.
 
 The local SnapshotStore descriptor integration is implemented and verified;
-remote storage adapters and final performance results are not yet implemented.
+remote storage adapters remain outside the verified scope.
 Unoptimized mode preserves the bound logical tree;
 optimized mode applies only the documented pushdowns and keeps every filter as
 a residual correctness check. Hash aggregation is blocking and fails rather
@@ -130,9 +130,7 @@ cargo run --locked --release --bin generate-benchmark-data -- \
 
 See the [frozen benchmark inputs](benchmarks/README.md) for the dataset contract,
 checksums, and Q01–Q12 definitions, and [Benchmarks](docs/BENCHMARKS.md) for the
-measurement command and evidence boundary. No runtime result is claimed until
-repeated matched trials characterize variance. The retained initial matrix is
-a correctness baseline, not a speedup or memory claim. The
+measurement commands, repeated trials, and observed performance. The
 [correctness report](docs/CORRECTNESS.md) describes the independent oracle and
 the retained seeded differential run.
 
