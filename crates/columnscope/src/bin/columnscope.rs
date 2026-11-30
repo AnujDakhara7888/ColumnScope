@@ -5,6 +5,7 @@ use std::io::{self, BufWriter, Seek, Write};
 use std::path::{Path, PathBuf};
 
 use arrow::array::{Array, BooleanArray, Float64Array, Int64Array, StringArray};
+use arrow::datatypes::DataType;
 use columnscope::BoxError;
 use columnscope::bind::bind_query;
 use columnscope::logical::QueryPlan;
@@ -13,6 +14,8 @@ use columnscope::planner::{
 };
 use columnscope::snapshot::SnapshotDescriptor;
 use columnscope::snapshot_scan::verify_snapshot_checksums;
+use parquet::arrow::ProjectionMask;
+use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
 use serde_json::Value;
 
 const USAGE: &str = "Usage: columnscope <run|explain> --plan FILE\n\
@@ -66,12 +69,20 @@ fn execute(arguments: Vec<OsString>) -> Result<(), BoxError> {
         flags.remove("--descriptor"),
         flags.remove("--storage-root"),
     ) {
-        (Some(input), None, None) => plan_query(bound, input, options)?,
+        (Some(input), None, None) => {
+            if !explain {
+                validate_finite_input(input, options.scan_batch_rows)?;
+            }
+            plan_query(bound, input, options)?
+        }
         (None, Some(descriptor), Some(root)) => {
             let descriptor = SnapshotDescriptor::from_json(&fs::read_to_string(descriptor)?)?;
             let root = PathBuf::from(root);
             if !explain {
                 verify_snapshot_checksums(&root, &descriptor)?;
+                for file in &descriptor.files {
+                    validate_finite_input(&root.join(&file.object_key), options.scan_batch_rows)?;
+                }
             }
             plan_snapshot_query(bound, root, &descriptor, options)?
         }
@@ -90,6 +101,43 @@ fn execute(arguments: Vec<OsString>) -> Result<(), BoxError> {
         return Ok(());
     }
     write_results(&mut planned)
+}
+
+fn validate_finite_input(path: &Path, batch_size: usize) -> Result<(), BoxError> {
+    let builder = ParquetRecordBatchReaderBuilder::try_new(fs::File::open(path)?)?;
+    let floats: Vec<_> = builder
+        .schema()
+        .fields()
+        .iter()
+        .enumerate()
+        .filter_map(|(index, field)| (field.data_type() == &DataType::Float64).then_some(index))
+        .collect();
+    if floats.is_empty() {
+        return Ok(());
+    }
+    // Project only Float64 columns, but inspect every row group before pruning.
+    let mask = ProjectionMask::roots(builder.parquet_schema(), floats);
+    let reader = builder
+        .with_projection(mask)
+        .with_batch_size(batch_size)
+        .build()?;
+    for batch in reader {
+        let batch = batch?;
+        for (field, array) in batch.schema().fields().iter().zip(batch.columns()) {
+            let values = array
+                .as_any()
+                .downcast_ref::<Float64Array>()
+                .ok_or_else(|| invalid("expected Float64 during input validation"))?;
+            if values.iter().flatten().any(|value| !value.is_finite()) {
+                return Err(invalid(&format!(
+                    "non-finite Float64 input in {} column {:?}",
+                    path.display(),
+                    field.name()
+                )));
+            }
+        }
+    }
+    Ok(())
 }
 
 fn parse_flags(arguments: &[OsString]) -> Result<HashMap<&str, &Path>, BoxError> {

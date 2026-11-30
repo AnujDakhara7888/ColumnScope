@@ -27,7 +27,10 @@ target/release/columnscope run --input /tmp/events.parquet --plan /tmp/invalid-p
 The CLI stages result JSON in an anonymous temporary file before emitting
 it. An execution failure exits nonzero without a partial result document.
 The available temporary disk space bounds the size of a result. Row order
-is unspecified. Snapshot queries verify file checksums before execution.
+is unspecified. Before executing, the CLI checks all top-level Float64 columns
+for NaN and infinity, including columns or row groups the plan would skip.
+The validation pass reads only the floating-point columns. Snapshot queries
+also verify file checksums before execution.
 Use `--descriptor snapshot.json --storage-root TABLE_DIR` in place of
 `--input` for an exported version. Explain opens the selected input to
 inspect metadata and shows the physical scan without executing the query.

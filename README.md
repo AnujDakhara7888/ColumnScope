@@ -74,16 +74,14 @@ cargo run --locked --release --bin columnscope -- explain \
 ```
 
 `run` emits a JSON document containing ordered column names and result rows.
-Row order depends on the plan. `explain` prints the logical document and
+Row order is unspecified. `explain` prints the logical document and
 physical operator tree. Replace `--input` with `--descriptor FILE
 --storage-root DIR` to query a pinned snapshot exported by SnapshotStore.
 See [DEMO.md](docs/DEMO.md) for more examples and file requirements.
 Unoptimized mode preserves the bound logical tree;
 optimized mode applies only the documented pushdowns and keeps every filter as
-a residual correctness check. Hash aggregation is blocking and fails rather
-than spilling when its configured state budget is exceeded. The repository
-does not claim benchmark behavior before the remaining measurement components
-have executable evidence.
+a residual correctness check. Hash aggregation is blocking and reports an
+error if it exceeds its state budget.
 
 ## Quick start
 
@@ -158,7 +156,7 @@ the retained seeded differential run.
 ```sh
 cargo fmt --all -- --check
 cargo clippy --locked --workspace --all-targets -- -D warnings
-cargo test --locked --workspace
+cargo test --locked --workspace --all-targets
 ```
 
 The current suite covers Parquet values/nulls, decode errors, scan lifecycle and
@@ -174,8 +172,8 @@ checked expected results only and is not used by the production Rust path.
 ColumnScope owns plan validation, execution orchestration, expression
 semantics, grouping, optimization rules, metrics, and the scalar comparison
 path. Apache Arrow supplies column buffers and primitive array operations;
-Apache Parquet supplies file encoding and decoding. DuckDB will be used only as
-an independent correctness oracle, never as the production query path.
+Apache Parquet supplies file encoding and decoding. DuckDB independently
+checks query results in the correctness and benchmark suites.
 
 See [Plan format](docs/PLAN_FORMAT.md), [Snapshot descriptor](docs/SNAPSHOT_DESCRIPTOR.md),
 [Architecture](docs/ARCHITECTURE.md), [Testing](docs/TESTING.md),
@@ -185,7 +183,7 @@ for the public contracts and evidence boundaries.
 
 ## Scope and limitations
 
-The intended first release supports scans, filters, projections, and grouped or
+ColumnScope supports scans, filters, projections, and grouped or
 global aggregation over Int64, Float64, Boolean, and Utf8 columns. SQL parsing,
 joins, nested types, distributed execution, disk spill, and a web service are
 outside its scope. Output ordering is not guaranteed unless a caller sorts
