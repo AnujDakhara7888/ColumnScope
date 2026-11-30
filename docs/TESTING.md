@@ -127,8 +127,9 @@ and 900,000 rows. All twelve equivalent SQL files executed against DuckDB; the
 observed result-row counts for Q01–Q12 were 1,000,000, 1,000,000, 1,000,
 10,000, 100,000, 500,000, 900,000, 1, 8, 32, 100,000, and 256. Randomized
 differential coverage retained 120 cases and 360 comparisons: optimized batch,
-unoptimized batch, and scalar output all matched DuckDB. The complete repeated
-timed benchmark matrix awaits later measurement work.
+unoptimized batch, and scalar output all matched DuckDB. The matched matrix and
+focused ablations validated all 980 measured results and 294 warmups. See
+[Benchmarks](BENCHMARKS.md) for reproduction and measurement details.
 
 The harness tests use a small deterministic Parquet fixture. They validate the
 timing-mode paths, scalar/batch result parity, counters, process RSS fields,
