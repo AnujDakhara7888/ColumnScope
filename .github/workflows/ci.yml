@@ -22,4 +22,58 @@ jobs:
       - name: Lint
         run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - name: Test
-        run: cargo test --locked --workspace
+        run: cargo test --locked --workspace --all-targets
+
+  reproduction:
+    name: Linux release reproduction
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out ColumnScope
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Check out SnapshotStore
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          repository: AnujDakhara7888/SnapshotStore
+          ref: 039b3c2c12c027a795746c074b74adf8cc4f9205
+          path: snapshotstore-source
+          persist-credentials: false
+      - name: Install pinned Rust toolchain
+        run: rustup toolchain install 1.96.0 --profile minimal
+      - name: Build and run standalone query
+        run: |
+          cargo build --locked --release --bin columnscope --bin parquet-fixture \
+            --bin generate-benchmark-data --example pinned_snapshot
+          target/release/parquet-fixture "$RUNNER_TEMP/events.parquet"
+          target/release/columnscope run --input "$RUNNER_TEMP/events.parquet" \
+            --plan fixtures/plans/filter_project_v1.json --planning optimized |
+            jq -e --slurpfile oracle fixtures/oracles/filter_project_v1.json '. == $oracle[0]'
+          target/release/columnscope run --input "$RUNNER_TEMP/events.parquet" \
+            --plan fixtures/plans/aggregate_v1.json --batch-size 2 |
+            jq -e --slurpfile oracle fixtures/oracles/aggregate_v1.json '
+              .columns as $columns |
+              [.rows[] as $row | reduce range(0; $columns | length) as $index
+                ({}; .[$columns[$index]] = $row[$index])] |
+              sort_by(.region) == ($oracle[0].rows | sort_by(.region))'
+          target/release/columnscope explain --input "$RUNNER_TEMP/events.parquet" \
+            --plan fixtures/plans/filter_project_v1.json --planning optimized |
+            grep -F 'mode=optimized'
+          target/release/generate-benchmark-data "$RUNNER_TEMP/datasets"
+          target/release/columnscope explain --input "$RUNNER_TEMP/datasets/clustered.parquet" \
+            --plan benchmarks/workloads/q03.json --planning optimized |
+            grep -F 'columns=2/8, row_groups=1/16, pruned_row_groups=15'
+      - name: Reproduce pinned snapshot demo
+        run: |
+          cargo build --locked --release --manifest-path snapshotstore-source/Cargo.toml \
+            -p snapshotstore --bin snapshotstore
+          target/release/examples/pinned_snapshot snapshotstore-source/target/release/snapshotstore |
+            jq -e '.pinned_ids == [10, 11, 12, 13] and (.current_ids | length) == 8
+              and .replay_version == 2 and (.replay_applied | not) and .checksums_verified'
+      - name: Regenerate benchmark summaries
+        run: |
+          python3 -m unittest discover -s scripts
+          python3 scripts/summarize_benchmarks.py benchmarks/results/final --matched-charts
+          python3 scripts/summarize_benchmarks.py benchmarks/results/ablations
+          git diff --exit-code -- benchmarks/results
