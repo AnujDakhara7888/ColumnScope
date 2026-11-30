@@ -40,6 +40,17 @@ fn end_to_end_ablation_stages_keep_the_same_result() {
         assert_eq!(record.result_rows, 2);
         assert_eq!(record.flags, format!("planning={stage}"));
         assert_eq!(serde_json::to_value(record.planning).unwrap(), stage);
+        assert_eq!(record.counters.source_columns, Some(8));
+        assert_eq!(
+            record.counters.projected_columns,
+            Some(if stage == "unoptimized" { 8 } else { 2 })
+        );
+        assert_eq!(record.counters.total_row_groups, Some(2));
+        assert_eq!(
+            record.counters.selected_row_groups,
+            Some(if stage == "optimized" { 1 } else { 2 })
+        );
+        assert_eq!(record.counters.filter_pushdowns, Some(0));
         checksums.push(record.result_checksum);
     }
     assert!(checksums.iter().all(|checksum| checksum == &checksums[0]));

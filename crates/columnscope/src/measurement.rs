@@ -156,6 +156,16 @@ pub struct TrialCounters {
     pub input_rows: usize,
     pub output_batches: usize,
     pub output_rows: usize,
+    #[serde(default)]
+    pub projected_columns: Option<usize>,
+    #[serde(default)]
+    pub source_columns: Option<usize>,
+    #[serde(default)]
+    pub selected_row_groups: Option<usize>,
+    #[serde(default)]
+    pub total_row_groups: Option<usize>,
+    #[serde(default)]
+    pub filter_pushdowns: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -365,7 +375,14 @@ fn run_batch_parquet(
             aggregate,
         },
     )?;
-    consume_batch_operator(query.root.as_mut())
+    let (sink, mut counters) = consume_batch_operator(query.root.as_mut())?;
+    let scan = query.scan_statistics;
+    counters.projected_columns = Some(scan.projected_columns);
+    counters.source_columns = Some(scan.source_columns);
+    counters.selected_row_groups = Some(scan.selected_row_groups);
+    counters.total_row_groups = Some(scan.total_row_groups);
+    counters.filter_pushdowns = Some(query.filter_pushdowns);
+    Ok((sink, counters))
 }
 
 fn run_scalar_memory(

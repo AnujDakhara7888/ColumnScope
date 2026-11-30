@@ -108,6 +108,29 @@ intermediate modes can produce the same physical plan. All modes evaluate
 the filter on the rows that reach it. Scalar and execution-only trials
 continue to use `unoptimized` planning.
 
+## Focused ablations
+
+The focused matrix runs 50 end-to-end batch configurations. Q02 compares a
+full-column scan with projection. Q03–Q07 run across the four planning modes
+on both layouts. Q09 and Q11 vary the batch size from 1,024 to 65,536 rows.
+Q12 compares full optimization with the unoptimized plan.
+
+Generate both Parquet layouts with the frozen dataset generator. From a clean
+checkout, collect the matrix with the pinned DuckDB environment:
+
+```sh
+.venv/bin/python -m scripts.run_benchmark_ablations \
+  --datasets artifacts/columnscope/datasets \
+  --output-dir artifacts/columnscope/results/ablations \
+  --source-sha "$(git rev-parse HEAD)"
+```
+
+The default run shuffles all 50 configurations within each serial round and
+uses three warmup rounds and ten measured rounds with order seed 42. DuckDB
+executes each relevant query on each layout. Every child must match its
+layout's oracle. The raw records include source and projected columns, total
+and selected row groups, and the number of filter moves.
+
 ## Complete matrix validation
 
 The matrix driver runs all twelve workloads through four configurations:

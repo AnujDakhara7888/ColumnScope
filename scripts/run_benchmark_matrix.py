@@ -185,15 +185,19 @@ def load_manifest(path: Path, layout: str, input_path: Path) -> tuple[dict, dict
 
 
 def trial_schedule(warmups: int, repetitions: int, seed: int):
-    rng = random.Random(seed)
     configurations = [
         (f"Q{number:02d}", mode, engine, planning)
         for number in range(1, 13)
         for mode, engine, planning in CONFIGURATIONS
     ]
+    yield from shuffled_rounds(configurations, warmups, repetitions, seed)
+
+
+def shuffled_rounds(configurations: Sequence, warmups: int, repetitions: int, seed: int):
+    rng = random.Random(seed)
     for warmup, rounds in ((True, warmups), (False, repetitions)):
         for trial in range(rounds):
-            order = configurations.copy()
+            order = list(configurations)
             rng.shuffle(order)
             for configuration in order:
                 yield warmup, trial, configuration
@@ -202,6 +206,16 @@ def trial_schedule(warmups: int, repetitions: int, seed: int):
 def execute_matrix(
     args: argparse.Namespace, dataset_sha: str, oracle: dict[str, tuple[int, str]]
 ) -> tuple[list[dict], dict]:
+    schedule = (
+        (warmup, trial, (*configuration, args.layout, args.batch_size))
+        for warmup, trial, configuration in trial_schedule(
+            args.warmups, args.repetitions, args.order_seed
+        )
+    )
+    return execute_schedule(args, schedule, {args.layout: (args.input, dataset_sha, oracle)})
+
+
+def execute_schedule(args: argparse.Namespace, schedule: Iterable, layouts: dict):
     binary = str(args.trial_binary)
     environment = json.loads(run([
         binary, "environment",
@@ -220,17 +234,16 @@ def execute_matrix(
         "repetitions": args.repetitions,
     }
     records = []
-    for sequence, (warmup, trial, configuration) in enumerate(
-        trial_schedule(args.warmups, args.repetitions, args.order_seed)
-    ):
-        workload, mode, engine, planning = configuration
+    for sequence, (warmup, trial, configuration) in enumerate(schedule):
+        workload, mode, engine, planning, layout, batch_size = configuration
+        input_path, dataset_sha, oracle = layouts[layout]
         expected = {
             "workload": workload, "mode": mode, "engine": engine,
-            "planning": planning, "layout": args.layout, "batch_size": args.batch_size,
+            "planning": planning, "layout": layout, "batch_size": batch_size,
             "threads": args.threads, "trial": trial, "warmup": warmup,
             "source_sha": args.source_sha, "dataset_checksum": dataset_sha,
         }
-        command = [binary, "trial", "--input", str(args.input)]
+        command = [binary, "trial", "--input", str(input_path)]
         for key, value in expected.items():
             argument = str(value).lower() if isinstance(value, bool) else str(value)
             command.extend(("--" + key.replace("_", "-"), argument))
@@ -256,18 +269,22 @@ def execute_matrix(
     return records, environment
 
 
-def read_oracle(args: argparse.Namespace) -> tuple[dict[str, tuple[int, str]], str]:
+def read_oracle(
+    args: argparse.Namespace, workloads: Iterable[str] | None = None
+) -> tuple[dict[str, tuple[int, str]], str]:
     import duckdb
 
     results = {}
     with duckdb.connect(":memory:") as connection:
         connection.execute("SET threads TO 1")
         connection.from_parquet(str(args.input)).create_view("benchmark_data")
-        for number in range(1, 13):
-            sql = (args.benchmarks_dir / "oracle" / f"q{number:02d}.sql").read_text()
+        if workloads is None:
+            workloads = (f"Q{number:02d}" for number in range(1, 13))
+        for workload in workloads:
+            sql = (args.benchmarks_dir / "oracle" / f"{workload.lower()}.sql").read_text()
             cursor = connection.execute(sql)
             kinds = [value_kind(column[1]) for column in cursor.description]
-            results[f"Q{number:02d}"] = result_checksum(cursor_rows(cursor), kinds)
+            results[workload] = result_checksum(cursor_rows(cursor), kinds)
     return results, duckdb.__version__
 
 
