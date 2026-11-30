@@ -61,6 +61,23 @@ The local SnapshotStore descriptor integration is implemented and verified;
 remote storage adapters remain outside the verified scope.
 The [snapshot demo](docs/DEMO.md) shows a version-pinned query remaining stable
 while a new version is committed.
+
+Run or explain a typed plan against a local Parquet file:
+
+```sh
+cargo run --locked --release --bin parquet-fixture -- /tmp/events.parquet
+cargo run --locked --release --bin columnscope -- run \
+  --input /tmp/events.parquet --plan fixtures/plans/filter_project_v1.json
+cargo run --locked --release --bin columnscope -- explain \
+  --input /tmp/events.parquet --plan fixtures/plans/filter_project_v1.json \
+  --planning optimized
+```
+
+`run` emits a JSON document containing ordered column names and result rows.
+Row order depends on the plan. `explain` prints the logical document and
+physical operator tree. Replace `--input` with `--descriptor FILE
+--storage-root DIR` to query a pinned snapshot exported by SnapshotStore.
+See [DEMO.md](docs/DEMO.md) for more examples and file requirements.
 Unoptimized mode preserves the bound logical tree;
 optimized mode applies only the documented pushdowns and keeps every filter as
 a residual correctness check. Hash aggregation is blocking and fails rather
