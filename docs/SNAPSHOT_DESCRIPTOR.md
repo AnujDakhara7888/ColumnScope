@@ -63,6 +63,9 @@ aggregate counts in the physical explain tree.
 
 ## Observed SnapshotStore integration
 
+The [pinned snapshot example](DEMO.md) exercises a live ColumnScope scan across
+an append and checks replay against a real local SnapshotStore table.
+
 A live local integration run used SnapshotStore source
 `2032deab713466a3fff82881822ebc8854b05c29` to create a
 table, ingest a four-row batch, and export version 1. ColumnScope verified the
