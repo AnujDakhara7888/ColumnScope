@@ -49,3 +49,14 @@ All notable changes to ColumnScope will be documented here.
   fail-before-output metadata/schema checks, explicit SHA-256 verification,
   optimizer pushdowns, a checker CLI, Zstandard decoding, and a live version
   pinning/replay integration result.
+- Standalone query and explain commands for Parquet and exported snapshots.
+- Matched scalar/batch measurements and controlled optimizer, layout, and
+  batch-size ablations with raw trials, medians, p95, and peak RSS.
+- Reproducible pinned-read demo and clean Linux release checks.
+
+### Fixed
+
+- Standalone queries reject non-finite Float64 input before projection and
+  row-group pruning can hide it.
+- Batch comparisons treat negative and positive zero as numerically equal,
+  matching scalar comparisons.

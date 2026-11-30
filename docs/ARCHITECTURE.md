@@ -111,7 +111,7 @@ sort, so grouped output order is deliberately unspecified. Disk spill is not
 implemented.
 
 Arrow owns array buffers and validity masks. Parquet owns encoding, compression,
-and decoding. ColumnScope will own the control flow and semantics above that
+and decoding. ColumnScope owns the control flow and semantics above that
 boundary; these library capabilities are not presented as custom engine work.
 
 Plan format version 1 is a strict serde contract. A plan document owns its input
@@ -136,8 +136,10 @@ refreshes the current table version between batches.
 - Aggregates: COUNT, SUM, MIN, MAX, and AVG, globally or grouped by one or two
   non-floating keys.
 - Integer overflow: checked and returned as an error.
-- Float input: finite values only, with documented comparison tolerances for
-  aggregate validation.
+- Float input: finite values only. The standalone CLI verifies every top-level
+  Float64 column before execution. Library callers supply validated input.
+  Comparisons treat the two signs of zero as equal in both engines. Aggregate
+  validation uses the documented numeric tolerances.
 - Memory: scan/filter/project stream batches; hash aggregation has an explicit
   state budget and fails instead of spilling.
 - Optimization: projection pruning, safe filter movement, and conservative

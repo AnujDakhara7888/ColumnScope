@@ -134,28 +134,60 @@ fn descriptor_query_verifies_file_contents() {
     assert!(String::from_utf8_lossy(&corrupt.stderr).contains("SHA-256"));
 }
 
-#[test]
-fn a_late_serialization_error_discards_staged_rows() {
-    let (_root, input, plan) = fixture();
+fn write_metrics(input: &Path, values: Vec<Option<f64>>) {
     let fixture = columnscope::fixture_batch().unwrap();
     let mut columns = fixture.columns().to_vec();
-    columns[1] = Arc::new(Float64Array::from(vec![1.5, 2.0, 3.0, f64::INFINITY]));
+    columns[1] = Arc::new(Float64Array::from(values));
     let batch = RecordBatch::try_new(fixture.schema(), columns).unwrap();
     let mut writer =
-        ArrowWriter::try_new(File::create(&input).unwrap(), batch.schema(), None).unwrap();
+        ArrowWriter::try_new(File::create(input).unwrap(), batch.schema(), None).unwrap();
     writer.write(&batch).unwrap();
     writer.close().unwrap();
+}
 
-    let mut scan: Value = serde_json::from_str(FILTER_PLAN).unwrap();
-    scan["plan"] = serde_json::json!({"type":"scan"});
-    fs::write(&plan, serde_json::to_vec(&scan).unwrap()).unwrap();
-    let output = cli("run", &plan)
-        .arg("--input")
-        .arg(&input)
-        .args(["--batch-size", "1"])
-        .output()
-        .unwrap();
-    assert!(!output.status.success());
-    assert!(output.stdout.is_empty());
-    assert!(String::from_utf8_lossy(&output.stderr).contains("non-finite"));
+#[test]
+fn nonfinite_input_fails_even_when_projection_drops_the_column() {
+    let (_root, input, plan) = fixture();
+    let mut project: Value = serde_json::from_str(FILTER_PLAN).unwrap();
+    project["plan"]["input"] = serde_json::json!({"type":"scan"});
+    fs::write(&plan, serde_json::to_vec(&project).unwrap()).unwrap();
+    for bad in [f64::INFINITY, f64::NEG_INFINITY, f64::NAN] {
+        write_metrics(&input, vec![Some(1.5), None, Some(3.0), Some(bad)]);
+        for mode in ["unoptimized", "optimized"] {
+            let output = cli("run", &plan)
+                .arg("--input")
+                .arg(&input)
+                .args(["--batch-size", "1", "--planning", mode])
+                .output()
+                .unwrap();
+            assert!(!output.status.success(), "{mode} accepted {bad}");
+            assert!(output.stdout.is_empty());
+            assert!(String::from_utf8_lossy(&output.stderr).contains("non-finite"));
+        }
+    }
+}
+
+#[test]
+fn float_equality_matches_both_signed_zeros() {
+    let (_root, input, plan) = fixture();
+    write_metrics(&input, vec![Some(-0.0), Some(0.0), Some(1.0), None]);
+    let mut project: Value = serde_json::from_str(FILTER_PLAN).unwrap();
+    project["plan"]["input"]["predicate"] = serde_json::json!({
+        "type": "eq",
+        "left": {"type": "column", "name": "metric"},
+        "right": {"type": "literal", "literal": {"type": "float64", "value": 0.0}},
+    });
+    fs::write(&plan, serde_json::to_vec(&project).unwrap()).unwrap();
+    for mode in ["unoptimized", "optimized"] {
+        let output = cli("run", &plan)
+            .arg("--input")
+            .arg(&input)
+            .args(["--planning", mode])
+            .output()
+            .unwrap();
+        assert_eq!(
+            result(output)["rows"],
+            serde_json::json!([[0, "north"], [1, "south"]])
+        );
+    }
 }

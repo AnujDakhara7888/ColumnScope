@@ -59,11 +59,26 @@ where
         &dyn arrow::array::Datum,
     ) -> Result<BooleanArray, arrow::error::ArrowError>,
 {
-    let left = evaluate(left, batch)?;
-    let right = evaluate(right, batch)?;
+    let left = normalize_signed_zero(evaluate(left, batch)?);
+    let right = normalize_signed_zero(evaluate(right, batch)?);
     let left_datum: &dyn arrow::array::Datum = &left.as_ref();
     let right_datum: &dyn arrow::array::Datum = &right.as_ref();
     Ok(Arc::new(kernel(left_datum, right_datum)?) as ArrayRef)
+}
+
+fn normalize_signed_zero(value: ArrayRef) -> ArrayRef {
+    if let Some(floats) = value.as_any().downcast_ref::<Float64Array>()
+        && floats
+            .values()
+            .iter()
+            .any(|v| v.to_bits() == (-0.0_f64).to_bits())
+    {
+        // Arrow comparison kernels use IEEE total order. SQL-style numeric
+        // comparisons and the scalar evaluator treat both zero signs alike.
+        let normalized: Float64Array = floats.unary(|v| if v == 0.0 { 0.0 } else { v });
+        return Arc::new(normalized);
+    }
+    value
 }
 
 fn boolean_binary<F>(
