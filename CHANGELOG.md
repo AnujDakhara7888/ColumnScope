@@ -4,6 +4,8 @@ All notable changes to ColumnScope will be documented here.
 
 ## Unreleased
 
+## [0.1.0] - 2026-12-02
+
 ### Added
 
 - Pinned Rust 1.96.0 workspace with Arrow and Parquet 60.1.0.
@@ -60,3 +62,5 @@ All notable changes to ColumnScope will be documented here.
   row-group pruning can hide it.
 - Batch comparisons treat negative and positive zero as numerically equal,
   matching scalar comparisons.
+
+[0.1.0]: https://github.com/AnujDakhara7888/ColumnScope/releases/tag/columnscope-v0.1.0
